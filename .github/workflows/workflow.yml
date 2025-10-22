@@ -1,14 +1,40 @@
-name: hello world
+name: build image 
 
-on: [workflow_dispatch]
+on:
+  push:
+    branches:[aws]
 
 jobs:
-  hello_world:
+
+  builds:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Clonar el repositorio
-        uses: actions/checkout@v3
 
-      - name: Ejecutar script Python
-        run: python3 main.py
+      - name: checkout
+        uses: actions/checkout@v5
+
+      - name: configurar python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'  
+
+      - name: Instalar dependencias
+        run: pip install flask
+      
+      - name: ejecutar las pruebas unitarias
+        uses: python test.py
+
+      - name: login a GitHub Packages
+        uses: docker/login-action@v2
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor}}
+          password: ${{ secrets.GITHUB_TOKEN}}
+
+      - name: contruir publicar imagen
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: True
+          password: ghcr.io/${{ github.repository_owner}}/python_app:latest
